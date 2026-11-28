@@ -1,0 +1,9 @@
+{"type": "session_meta", "payload": {"cli_version": "0.0.0-example", "base_instructions": {"text": "# Working agreement\nKeep the requested behavior.\n\n### Visualizations\nRender a diagram for the example.\n\n## Verification\nCheck the result.\n"}}}
+{"type": "response_item", "payload": {"type": "message", "role": "developer", "content": [{"type": "input_text", "text": "# Working agreement\nKeep the requested behavior.\n\n### Visualizations\nRender a diagram for the example.\n\n## Verification\nCheck the result.\n"}]}}
+{"type": "response_item", "payload": {"type": "message", "role": "developer", "content": [{"type": "input_text", "text": "<app-context>\n<skills_instructions>\n### Available skills\n- demo:charts: Example chart tools.\n- format: Example text formatter.\n</skills_instructions>\n<recommended_plugins>\nExample advertisement.\n</recommended_plugins>\n</app-context>"}]}}
+{"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "# AGENTS.md instructions for example-project\n\n<INSTRUCTIONS>\nRun the focused tests. 保持约定。\n</INSTRUCTIONS>"}]}}
+{"type": "turn_context", "payload": {"model": "example-model"}}
+{"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Example user request."}]}}
+{"type": "response_item", "payload": {"type": "message", "role": "developer", "content": [{"type": "input_text", "text": "<model_instructions>\nThe following instructions replace the previous base instructions:\n\n# Working agreement\nPreserve the request and its constraints.\n\n### Visualizations\nRender a diagram for the example.\n\n## Verification\nCheck the result.\n\n</model_instructions>"}]}}
+{"type": "turn_context", "payload": {"model": "example-model"}}
+{"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Example follow-up."}]}}

@@ -1,0 +1,14 @@
+The original tools, tests, and synthetic fixture in `src/`, `tools/`,
+`test/`, and `fixtures/` are governed by the Sustainable Use License
+v1.0 in [LICENSE](LICENSE). Personal, noncommercial, and own internal business
+use are permitted under its terms. Distribution or provision to others must be
+free of charge for noncommercial purposes.
+
+The offline preview adapts instruction-slimming logic developed for
+[codex-router](https://github.com/duolahypercho/codex-router). The code in
+`src/preview-slim.mjs` has been modified for local analysis in this
+repository. Upstream-derived portions retain their MIT terms and copyright
+notice in [LICENSE-UPSTREAM](LICENSE-UPSTREAM).
+
+The original guides in the READMEs and `docs/` are governed by
+[CC BY-NC-SA 4.0](LICENSE-DOCUMENTATION.md).
