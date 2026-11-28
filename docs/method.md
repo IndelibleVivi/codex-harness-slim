@@ -4,6 +4,8 @@
 
 A Codex request can carry a model base, application and execution context, a skills directory, local instructions, and conversation history. Start by finding who supplies a block and what loads it. That tells you which file, setting, or request field can change it.
 
+The later November 28 capture has a section-by-section map with edit and retest guidance. [Built-in instructions reference](builtin-instructions.md)
+
 ## Two Codex captures
 
 We recorded the base from each client's rollout and replayed the same optional-section rule against both. Sizes are JavaScript string lengths in UTF-16 code units.

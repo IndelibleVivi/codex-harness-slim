@@ -6,6 +6,8 @@ Measure the instruction overhead in a Codex session before deciding what to shor
 
 The method guide compares two hands-on Codex captures from October and November 2026. It shows which optional sections were present, where the client sent the base, and which layers you can shorten through config, instruction files, or a Router you control. The two tools read local files and require no API key or additional Node packages. [Method guide](docs/method.md)
 
+The built-in instructions reference follows the November 28 capture heading by heading and gives a check for each kind of edit. [Built-in instructions reference](docs/builtin-instructions.md)
+
 ## Try the tools
 
 Use Node.js 22 or later. From the repository root, run the ledger on the supplied synthetic rollout.
