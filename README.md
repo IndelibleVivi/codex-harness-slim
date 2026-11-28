@@ -4,7 +4,7 @@
 
 Measure the instruction overhead in a Codex session before deciding what to shorten. Codex supplies base instructions, project guidance, a skills directory, and application context alongside a request. The size of each layer and its role in the workflow help decide where to make a change.
 
-This repository contains a [method guide](docs/method.md) and two offline tools. The tools read local files and require no API key or additional Node packages.
+The method guide compares two hands-on Codex captures from October and November 2026. It shows which optional sections were present, where the client sent the base, and which layers you can shorten through config, instruction files, or a Router you control. The two tools read local files and require no API key or additional Node packages. [Method guide](docs/method.md)
 
 ## Try the tools
 
