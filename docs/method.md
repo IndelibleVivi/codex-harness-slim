@@ -45,6 +45,86 @@ The Router change checked the full standalone text against the selected model's 
 
 The base and app-context changes need independent measurements. A recorded base-size delta establishes that the transform reached the intended text. A successful response establishes that the request was accepted.
 
+## Try a one-character base
+
+`model_instructions_file` gives the client a full replacement for its model base. A file containing a single ASCII `.` without a newline is a useful lower-bound control. This exercises the file-based replacement path. The section preview above exercises individual cuts. [Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference)
+
+We ran the four cases below with Desktop-bundled CLI `0.171.0-alpha.13.2`, model `gpt-5.3-codex`, and a local Responses capture endpoint. Sizes are UTF-16 code units.
+
+| Case | Observed at the capture endpoint |
+| --- | --- |
+| Built-in base | A 16,979-unit base in a standalone `developer` item. |
+| A single `.` | A one-unit `developer` item containing exactly `.`. The request still contained two other developer items and nine tool definitions. |
+| Empty file | Zero requests. The CLI reported `model instructions file is empty`. |
+| Whitespace only | Zero requests, with the same error. |
+
+The one-unit measurement is for the client-supplied base. App context, tool schemas, user text, and project instructions have their own paths into the request. The loopback verifies serialization. To evaluate a shorter base for everyday work, compare it on tasks that exercise completion, verification, and resumption.
+
+### Reproduce on loopback
+
+Use Node.js 22 or later and the Codex CLI build you want to check. In one terminal, start a listener that prints sizes and counts. It returns HTTP 400 after capturing the request, so there is no model response to process.
+
+```sh
+node --input-type=module - <<'JS'
+import { createServer } from "node:http";
+import { text } from "node:stream/consumers";
+
+createServer(async (request, response) => {
+  if (request.method !== "POST" || request.url !== "/v1/responses") {
+    response.writeHead(404).end();
+    return;
+  }
+  const body = JSON.parse(await text(request));
+  const developerText = (body.input ?? [])
+    .filter((item) => item.role === "developer")
+    .flatMap((item) => item.content ?? [])
+    .flatMap((part) => typeof part.text === "string" ? [part.text] : []);
+  console.log(JSON.stringify({
+    instructionsUnits: body.instructions?.length ?? null,
+    developerUnits: developerText.map((chunk) => chunk.length),
+    dot: body.instructions === "." || developerText.includes("."),
+    toolCount: (body.tools ?? []).length,
+  }));
+  response.writeHead(400, { "Content-Type": "application/json" });
+  response.end(JSON.stringify({ error: { message: "Loopback capture complete" } }));
+}).listen(8789, "127.0.0.1", () => console.log("Listening on 127.0.0.1:8789"));
+JS
+```
+
+Wait for `Listening on 127.0.0.1:8789`. In another terminal, run the four cases with a separate temporary Codex home for each. Set `CODEX_PROBE_BIN` to the exact CLI executable if it is outside your `PATH`.
+
+```sh
+(
+  probe_dir=$(mktemp -d) || exit 1
+  mkdir "$probe_dir/workspace" || exit 1
+  printf "%s" "." > "$probe_dir/dot.md"
+  : > "$probe_dir/empty.md"
+  printf " \n" > "$probe_dir/blank.md"
+
+  run_probe() {
+    probe_case=$1
+    shift
+    mkdir "$probe_dir/$probe_case" || return 1
+    printf "\n%s\n" "$probe_case"
+    env -i PATH="$PATH" CODEX_HOME="$probe_dir/$probe_case" \
+      "${CODEX_PROBE_BIN:-codex}" exec --cd "$probe_dir/workspace" \
+      --ephemeral --ignore-user-config --ignore-rules --skip-git-repo-check \
+      --sandbox read-only --json -m gpt-5.3-codex \
+      -c 'cli_auth_credentials_store="file"' \
+      -c 'model_provider="probe"' \
+      -c 'model_providers.probe={name="Loopback",base_url="http://127.0.0.1:8789/v1",wire_api="responses",supports_websockets=false,request_max_retries=0,stream_max_retries=0}' \
+      "$@" 'Reply with the word sample.'
+  }
+
+  run_probe builtin || :
+  run_probe dot -c "model_instructions_file=\"$probe_dir/dot.md\"" || :
+  run_probe empty -c "model_instructions_file=\"$probe_dir/empty.md\"" || :
+  run_probe blank -c "model_instructions_file=\"$probe_dir/blank.md\"" || :
+)
+```
+
+`builtin` and `dot` should reach the listener, with `dot: true` and a `1` in `developerUnits` for the second request on the tested build. Its HTTP error is the listener's deliberate stop. `empty` and `blank` should fail before reaching it. Stop the listener with Ctrl+C.
+
 ## Reproduce the measurement on your setup
 
 1. **Record a baseline.** Hold the model, client build, workspace, and task shape steady. Run the ledger against a recorded rollout for a fresh turn and a resumed turn. The ledger reports the latest recognized blocks at the selected `turn_context` checkpoint. If the skills directory is embedded, its size is part of app context. Hooks, tool definitions, and other records may add request context beyond the reported blocks.

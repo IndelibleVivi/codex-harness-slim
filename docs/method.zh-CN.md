@@ -45,6 +45,86 @@ Router 改成先对照所选模型的 catalog，等整条独立文本精确匹�
 
 底座和 app context 要各自量。底座前后的大小差能证明裁剪命中了那段文本，成功回包能证明请求被接收。
 
+## 试一个字符的底座
+
+`model_instructions_file` 可以整份替换客户端的模型底座。用只含一个 ASCII `.`、没有换行的文件，就能做下限对照。这个实验走整份替换入口，前面的离线预演量的是逐节裁剪。[Codex 配置参考](https://learn.chatgpt.com/docs/config-file/config-reference)
+
+我们用 Desktop 随附 CLI `0.171.0-alpha.13.2`、模型 `gpt-5.3-codex` 和本地 Responses 回环端点跑了下面四组对照。长度用 UTF-16 代码单元计量。
+
+| 对照 | 回环观测 |
+| --- | --- |
+| 内置底座 | 一条独立 `developer` 消息带着 16,979 个代码单元的底座。 |
+| 单个 `.` | 一条 `developer` 消息逐字为 `.`，长度为 1。请求还有两条其他 developer 消息和 9 项工具定义。 |
+| 空文件 | 收到 0 条请求。CLI 报 `model instructions file is empty`。 |
+| 纯空白文件 | 收到 0 条请求，CLI 报同样的错。 |
+
+这里的 1 个字符量的是客户端提供的底座。App context、工具定义、用户消息和项目指令各自有进入请求的入口。回环能验到底座是否按预期发出。要选日常用的短底座，再用同一批任务对照完成情况、验证和续聊表现。
+
+### 在回环上复现
+
+准备 Node.js 22 或之后的版本，以及你想复测的 Codex CLI。在第一个终端启动统计监听器。它只输出尺寸和计数，收完请求就返回 HTTP 400，实验到这里结束。
+
+```sh
+node --input-type=module - <<'JS'
+import { createServer } from "node:http";
+import { text } from "node:stream/consumers";
+
+createServer(async (request, response) => {
+  if (request.method !== "POST" || request.url !== "/v1/responses") {
+    response.writeHead(404).end();
+    return;
+  }
+  const body = JSON.parse(await text(request));
+  const developerText = (body.input ?? [])
+    .filter((item) => item.role === "developer")
+    .flatMap((item) => item.content ?? [])
+    .flatMap((part) => typeof part.text === "string" ? [part.text] : []);
+  console.log(JSON.stringify({
+    instructionsUnits: body.instructions?.length ?? null,
+    developerUnits: developerText.map((chunk) => chunk.length),
+    dot: body.instructions === "." || developerText.includes("."),
+    toolCount: (body.tools ?? []).length,
+  }));
+  response.writeHead(400, { "Content-Type": "application/json" });
+  response.end(JSON.stringify({ error: { message: "Loopback capture complete" } }));
+}).listen(8789, "127.0.0.1", () => console.log("Listening on 127.0.0.1:8789"));
+JS
+```
+
+等到显示 `Listening on 127.0.0.1:8789`，在第二个终端运行四组对照。每组都用单独的临时 Codex home。如果要测的 CLI 不在 `PATH`，可以通过 `CODEX_PROBE_BIN` 指定它的可执行文件。
+
+```sh
+(
+  probe_dir=$(mktemp -d) || exit 1
+  mkdir "$probe_dir/workspace" || exit 1
+  printf "%s" "." > "$probe_dir/dot.md"
+  : > "$probe_dir/empty.md"
+  printf " \n" > "$probe_dir/blank.md"
+
+  run_probe() {
+    probe_case=$1
+    shift
+    mkdir "$probe_dir/$probe_case" || return 1
+    printf "\n%s\n" "$probe_case"
+    env -i PATH="$PATH" CODEX_HOME="$probe_dir/$probe_case" \
+      "${CODEX_PROBE_BIN:-codex}" exec --cd "$probe_dir/workspace" \
+      --ephemeral --ignore-user-config --ignore-rules --skip-git-repo-check \
+      --sandbox read-only --json -m gpt-5.3-codex \
+      -c 'cli_auth_credentials_store="file"' \
+      -c 'model_provider="probe"' \
+      -c 'model_providers.probe={name="Loopback",base_url="http://127.0.0.1:8789/v1",wire_api="responses",supports_websockets=false,request_max_retries=0,stream_max_retries=0}' \
+      "$@" 'Reply with the word sample.'
+  }
+
+  run_probe builtin || :
+  run_probe dot -c "model_instructions_file=\"$probe_dir/dot.md\"" || :
+  run_probe empty -c "model_instructions_file=\"$probe_dir/empty.md\"" || :
+  run_probe blank -c "model_instructions_file=\"$probe_dir/blank.md\"" || :
+)
+```
+
+在实测版本上，`builtin` 和 `dot` 会到达回环。第二条有 `dot: true`，`developerUnits` 里会看到 `1`。这两组的 HTTP 错误来自监听器按设计终止请求。`empty` 和 `blank` 则在发请求前报错。结束后用 Ctrl+C 停掉监听器。
+
 ## 在自己的环境里复测
 
 1. **留一份基线。** 固定模型、客户端版本、工作区和任务类型。用账本各量一轮新会话和续聊。账本展示到指定 `turn_context` 检查点为止最近记录、且能识别的块。Skills 目录嵌在 app context 时，尺寸已经包含在外层。Hooks、工具定义和其他记录还可能带来账本之外的上下文。

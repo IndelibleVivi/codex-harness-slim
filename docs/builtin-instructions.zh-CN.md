@@ -38,3 +38,5 @@
 与 **2026 年 11 月 24 日** 的样本相比，`Completing the user's task` 已经没有独立标题。后一份样本里的交付与接续要求，可以到 `Rules for getting work done` 和 `Autonomy and persistence` 查。权限标题也从 `When to ask for permission` 变成了 `When to ask the user for permission`。旧裁剪规则沿用前，标题和它承担的行为都值得核对。[前两次实测](method.zh-CN.md#两次-codex-实测)
 
 用本仓库的离线预演去掉 `### Visualizations`，底座从 **25,933 降到 25,141**。另一次真实续聊请求在 `<model_instructions>` 封装中也记录到同样的 792 个代码单元减量，上游返回 HTTP 200。这些观测确认了文本裁剪和请求送达。任务表现、token 和缓存用量要各自对照。[出站观测与复测方法](method.zh-CN.md#同一份底座出站时放在哪里)
+
+想看整份替换可以短到什么程度，可以跑回环实验，直接核对单字符底座在请求里怎么送出。[单字符底座实验](method.zh-CN.md#试一个字符的底座)
